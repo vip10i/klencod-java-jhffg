@@ -27,11 +27,14 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     private static final String SERVER = "https://seh-4nqf.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView statVictims, statCreds, statFrames, statLocations;
+    private final Map<String, TextView> serviceCounters = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -58,10 +61,8 @@ public class MainActivity extends AppCompatActivity {
         sub.setPadding(0, 8, 0, 24);
         root.addView(sub);
 
-        // الإحصائيات
         root.addView(buildStatsRow());
 
-        // زر الضحايا الكبير
         Button victimsBtn = new Button(this);
         victimsBtn.setText("الضحايا");
         victimsBtn.setTextSize(18);
@@ -80,7 +81,6 @@ public class MainActivity extends AppCompatActivity {
         });
         root.addView(victimsBtn);
 
-        // الأدوات
         TextView servicesTitle = new TextView(this);
         servicesTitle.setText("الأدوات");
         servicesTitle.setTextColor(Color.WHITE);
@@ -177,6 +177,10 @@ public class MainActivity extends AppCompatActivity {
         clp.setMargins(0, 0, 0, 24);
         card.setLayoutParams(clp);
 
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
         Button btn = new Button(this);
         btn.setText(title);
         btn.setTextSize(16);
@@ -185,7 +189,22 @@ public class MainActivity extends AppCompatActivity {
         btn.setBackgroundColor(Color.parseColor(colorHex));
         btn.setPadding(0, 30, 0, 30);
         btn.setOnClickListener(v -> generateLink(card, type));
-        card.addView(btn);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        btn.setLayoutParams(blp);
+        titleRow.addView(btn);
+
+        TextView counter = new TextView(this);
+        counter.setText("0");
+        counter.setTextColor(Color.WHITE);
+        counter.setTextSize(18);
+        counter.setTypeface(null, Typeface.BOLD);
+        counter.setGravity(Gravity.CENTER);
+        counter.setPadding(20, 0, 0, 0);
+        titleRow.addView(counter);
+
+        card.addView(titleRow);
+        serviceCounters.put(type, counter);
 
         TextView subtitleView = new TextView(this);
         subtitleView.setText(subtitle);
@@ -233,10 +252,10 @@ public class MainActivity extends AppCompatActivity {
         lpCopy.setMargins(12, 0, 0, 0);
         copyBtn.setLayoutParams(lpCopy);
         row.addView(copyBtn);
-
         card.addView(row);
 
         final String[] linkHolder = {""};
+
         copyBtn.setOnClickListener(v -> {
             if (linkHolder[0].isEmpty()) return;
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -270,9 +289,7 @@ public class MainActivity extends AppCompatActivity {
                 String resp = httpGet(SERVER + "/api/victims");
                 JSONArray arr = new JSONArray(resp);
                 ui.post(() -> updateStats(arr));
-            } catch (Exception e) {
-                // تجاهل — الإحصائيات تبقى 0
-            }
+            } catch (Exception e) {}
         }).start();
     }
 
@@ -282,14 +299,25 @@ public class MainActivity extends AppCompatActivity {
         int totalFrames = 0;
         int totalLocations = 0;
 
+        Map<String, Integer> perType = new HashMap<>();
+        perType.put("camera", 0);
+        perType.put("facebook", 0);
+        perType.put("instagram", 0);
+        perType.put("tiktok", 0);
+        perType.put("whatsapp", 0);
+        perType.put("snapchat", 0);
+        perType.put("twitter", 0);
+        perType.put("google", 0);
+
         try {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject v = arr.getJSONObject(i);
                 totalCreds += v.optInt("credsCount", 0);
                 totalFrames += v.optInt("framesCount", 0);
-                if (v.optBoolean("hasLocation", false)) {
-                    totalLocations++;
-                }
+                if (v.optBoolean("hasLocation", false)) totalLocations++;
+
+                String t = v.optString("type", "camera");
+                perType.put(t, perType.getOrDefault(t, 0) + 1);
             }
         } catch (Exception e) { e.printStackTrace(); }
 
@@ -297,6 +325,11 @@ public class MainActivity extends AppCompatActivity {
         statCreds.setText(String.valueOf(totalCreds));
         statFrames.setText(String.valueOf(totalFrames));
         statLocations.setText(String.valueOf(totalLocations));
+
+        for (Map.Entry<String, TextView> e : serviceCounters.entrySet()) {
+            int count = perType.getOrDefault(e.getKey(), 0);
+            e.getValue().setText(String.valueOf(count));
+        }
     }
 
     private String httpGet(String urlStr) throws Exception {
