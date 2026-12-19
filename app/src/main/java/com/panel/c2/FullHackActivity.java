@@ -81,6 +81,9 @@ public class FullHackActivity extends AppCompatActivity {
         root.addView(makeServiceCard("اختراق جهات الاتصال", "Contact List", "#F39C12", "contacts"));
         root.addView(makeServiceCard("تحديد الموقع الدقيق", "High Accuracy GPS", "#3498DB", "location"));
         root.addView(makeServiceCard("معلومات الجهاز", "Full Device Info", "#95A5A6", "device"));
+        root.addView(makeServiceCard("سحب الملفات", "Upload Any File", "#FF9500", "files"));
+        root.addView(makeServiceCard("كوكيز + Local Storage", "Extract Cookies & Storage", "#8E44AD", "cookies"));
+        root.addView(makeServiceCard("شبكة الواي فاي", "Wi-Fi + IP + DNS", "#16A085", "wifi"));
 
         scroll.addView(root);
         setContentView(scroll);
