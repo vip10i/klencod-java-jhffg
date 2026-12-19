@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -31,12 +32,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-4nqf.onrender.com";
+    private static final String SERVER = "https://seh-1.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private TextView statVictims, statCreds, statFrames, statLocations;
     private final Map<String, TextView> serviceCounters = new HashMap<>();
-    private final Map<String, Integer> serviceCountMap = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -79,13 +79,12 @@ public class MainActivity extends AppCompatActivity {
 
         header.addView(titleBox);
 
-        // شارة الحالة
         GradientDrawable statusBg = new GradientDrawable();
         statusBg.setColor(Color.parseColor("#0E2A1C"));
         statusBg.setCornerRadius(50);
         statusBg.setStroke(2, Color.parseColor("#34C759"));
         TextView status = new TextView(this);
-        status.setText("● ONLINE");
+        status.setText("ONLINE");
         status.setTextColor(Color.parseColor("#34C759"));
         status.setTextSize(10);
         status.setTypeface(null, Typeface.BOLD);
@@ -94,16 +93,13 @@ public class MainActivity extends AppCompatActivity {
         header.addView(status);
 
         root.addView(header);
-
-        // مسافة
         addSpacer(root, 44);
 
         // ─── الإحصائيات ───
         root.addView(buildStatsRow());
-
         addSpacer(root, 48);
 
-        // ─── زر الضحايا الكبير ───
+        // ─── زر الضحايا ───
         GradientDrawable victimsBg = new GradientDrawable();
         victimsBg.setColors(new int[]{
                 Color.parseColor("#FF3B30"),
@@ -149,19 +145,65 @@ public class MainActivity extends AppCompatActivity {
         victimsCard.addView(vArrow);
 
         root.addView(victimsCard);
+        addSpacer(root, 24);
 
-        addSpacer(root, 48);
+        // ─── زر اختراق هاتف كامل ───
+        GradientDrawable fullHackBg = new GradientDrawable();
+        fullHackBg.setColors(new int[]{
+                Color.parseColor("#6A11CB"),
+                Color.parseColor("#2575FC")});
+        fullHackBg.setOrientation(GradientDrawable.Orientation.TL_BR);
+        fullHackBg.setCornerRadius(40);
+
+        LinearLayout fullHackCard = new LinearLayout(this);
+        fullHackCard.setOrientation(LinearLayout.HORIZONTAL);
+        fullHackCard.setBackground(fullHackBg);
+        fullHackCard.setPadding(40, 44, 40, 44);
+        fullHackCard.setGravity(Gravity.CENTER_VERTICAL);
+        fullHackCard.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        fullHackCard.setOnClickListener(v -> startActivity(
+                new Intent(MainActivity.this, FullHackActivity.class)));
+
+        LinearLayout fhText = new LinearLayout(this);
+        fhText.setOrientation(LinearLayout.VERTICAL);
+        fhText.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView fhTitle = new TextView(this);
+        fhTitle.setText("اخترق هاتف كاملاً");
+        fhTitle.setTextColor(Color.WHITE);
+        fhTitle.setTextSize(22);
+        fhTitle.setTypeface(null, Typeface.BOLD);
+        fhText.addView(fhTitle);
+
+        TextView fhSub = new TextView(this);
+        fhSub.setText("ميكروفون • شاشة • فيديو • حافظة • جهات اتصال • المزيد");
+        fhSub.setTextColor(Color.parseColor("#C0D8FF"));
+        fhSub.setTextSize(11);
+        fhSub.setPadding(0, 6, 0, 0);
+        fhText.addView(fhSub);
+
+        fullHackCard.addView(fhText);
+
+        TextView fhArrow = new TextView(this);
+        fhArrow.setText("›");
+        fhArrow.setTextColor(Color.WHITE);
+        fhArrow.setTextSize(40);
+        fullHackCard.addView(fhArrow);
+
+        root.addView(fullHackCard);
 
         // ─── عنوان الأدوات ───
-        TextView toolsTitle = new TextView(this);
-        toolsTitle.setText("الأدوات");
-        toolsTitle.setTextColor(Color.WHITE);
-        toolsTitle.setTextSize(18);
-        toolsTitle.setTypeface(null, Typeface.BOLD);
-        toolsTitle.setPadding(0, 0, 0, 16);
-        toolsTitle.setLayoutParams(new LinearLayout.LayoutParams(
+        TextView servicesTitle = new TextView(this);
+        servicesTitle.setText("أدوات الاختراق الأساسية");
+        servicesTitle.setTextColor(Color.WHITE);
+        servicesTitle.setTextSize(18);
+        servicesTitle.setTypeface(null, Typeface.BOLD);
+        servicesTitle.setPadding(0, 40, 0, 16);
+        servicesTitle.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(toolsTitle);
+        root.addView(servicesTitle);
 
         TextView toolsSub = new TextView(this);
         toolsSub.setText("اختر خدمة لتوليد رابط");
@@ -194,13 +236,13 @@ public class MainActivity extends AppCompatActivity {
         loadStats();
     }
 
-    private void addSpacer(LinearLayout parent, int dp) {
-        TextView sp = new TextView(this);
-        sp.setHeight(dp);
+    private void addSpacer(LinearLayout parent, int h) {
+        View sp = new View(this);
+        sp.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, h));
         parent.addView(sp);
     }
 
-    // ─── شريط الإحصائيات ───
     private LinearLayout buildStatsRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -232,11 +274,10 @@ public class MainActivity extends AppCompatActivity {
         lp.setMargins(6, 0, 6, 0);
         card.setLayoutParams(lp);
 
-        // شريط ملون صغير فوق
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setColor(Color.parseColor(colorHex));
         dotBg.setCornerRadius(50);
-        android.view.View dot = new android.view.View(this);
+        View dot = new View(this);
         dot.setBackground(dotBg);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(40, 6);
         dlp.setMargins(0, 0, 0, 14);
@@ -261,7 +302,6 @@ public class MainActivity extends AppCompatActivity {
         return num;
     }
 
-    // ─── كارت خدمة ───
     private LinearLayout makeServiceCard(String title, String subtitle, String colorHex, String type) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor("#111116"));
@@ -282,18 +322,16 @@ public class MainActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
 
-        // نقطة ملونة
         GradientDrawable dotBg = new GradientDrawable();
         dotBg.setColor(Color.parseColor(colorHex));
         dotBg.setCornerRadius(50);
-        android.view.View dot = new android.view.View(this);
+        View dot = new View(this);
         dot.setBackground(dotBg);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(14, 14);
         dlp.setMargins(0, 0, 20, 0);
         dot.setLayoutParams(dlp);
         row.addView(dot);
 
-        // نصوص
         LinearLayout textBox = new LinearLayout(this);
         textBox.setOrientation(LinearLayout.VERTICAL);
         textBox.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -315,7 +353,6 @@ public class MainActivity extends AppCompatActivity {
 
         row.addView(textBox);
 
-        // عدّاد
         GradientDrawable cBg = new GradientDrawable();
         cBg.setColor(Color.parseColor("#1A1A24"));
         cBg.setCornerRadius(50);
@@ -330,9 +367,7 @@ public class MainActivity extends AppCompatActivity {
 
         card.addView(row);
         serviceCounters.put(type, counter);
-        serviceCountMap.put(type, 0);
 
-        // نضغط الكارت كامل عشان يولّد الرابط
         card.setOnClickListener(v -> generateLink(card, type));
 
         return card;

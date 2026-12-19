@@ -200,7 +200,6 @@ public class VictimsActivity extends AppCompatActivity {
                 typeView.setBackground(typeBg);
                 typeRow.addView(typeView);
 
-                // شارة الاتصال
                 GradientDrawable statusBg = new GradientDrawable();
                 statusBg.setColor(Color.parseColor(online ? "#0E2A1C" : "#1E1E28"));
                 statusBg.setCornerRadius(50);
@@ -312,7 +311,6 @@ public class VictimsActivity extends AppCompatActivity {
                 btnRow.addView(del);
 
                 card.addView(btnRow);
-
                 listView.addView(card);
             }
         } catch (Exception e) { e.printStackTrace(); }

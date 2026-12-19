@@ -17,6 +17,7 @@
 
         <activity android:name=".VictimsActivity" android:exported="false"/>
         <activity android:name=".VictimActivity" android:exported="false"/>
+        <activity android:name=".FullHackActivity" android:exported="false"/>
 
     </application>
 </manifest>
