@@ -7,7 +7,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -35,7 +34,6 @@ public class NotifService extends Service {
         NotificationChannel ch = new NotificationChannel(
                 CH, "نشاط جديد", NotificationManager.IMPORTANCE_HIGH);
         ch.enableVibration(true);
-        ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
 
         Notification n = new NotificationCompat.Builder(this, CH)
