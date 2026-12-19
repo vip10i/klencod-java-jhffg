@@ -478,4 +478,4 @@ public class MainActivity extends AppCompatActivity {
         r.close();
         return sb.toString();
     }
-}😻
+}
