@@ -1,5 +1,6 @@
 package com.panel.c2;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -8,12 +9,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONArray;
@@ -32,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class VictimsActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-4nqf.onrender.com";
+    private static final String SERVER = "https://seh-1.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout listView;
     private TextView countView;
@@ -165,6 +166,7 @@ public class VictimsActivity extends AppCompatActivity {
                 int creds = v.getInt("credsCount");
                 int frames = v.getInt("framesCount");
                 boolean hasLoc = v.optBoolean("hasLocation", false);
+                boolean online = v.optBoolean("online", false);
                 long created = v.optLong("created", System.currentTimeMillis());
 
                 GradientDrawable bg = new GradientDrawable();
@@ -197,6 +199,26 @@ public class VictimsActivity extends AppCompatActivity {
                 typeView.setPadding(20, 8, 20, 8);
                 typeView.setBackground(typeBg);
                 typeRow.addView(typeView);
+
+                // شارة الاتصال
+                GradientDrawable statusBg = new GradientDrawable();
+                statusBg.setColor(Color.parseColor(online ? "#0E2A1C" : "#1E1E28"));
+                statusBg.setCornerRadius(50);
+                if (online) statusBg.setStroke(2, Color.parseColor("#34C759"));
+                else statusBg.setStroke(2, Color.parseColor("#444450"));
+
+                TextView statusView = new TextView(this);
+                statusView.setText(online ? "متصل" : "غير متصل");
+                statusView.setTextColor(Color.parseColor(online ? "#34C759" : "#888888"));
+                statusView.setTextSize(10);
+                statusView.setTypeface(null, Typeface.BOLD);
+                statusView.setPadding(20, 8, 20, 8);
+                statusView.setBackground(statusBg);
+                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                slp.setMargins(10, 0, 0, 0);
+                statusView.setLayoutParams(slp);
+                typeRow.addView(statusView);
 
                 TextView dateView = new TextView(this);
                 dateView.setText("  " + new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
@@ -244,30 +266,89 @@ public class VictimsActivity extends AppCompatActivity {
                     card.addView(credView);
                 }
 
+                LinearLayout btnRow = new LinearLayout(this);
+                btnRow.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                brlp.setMargins(0, 18, 0, 0);
+                btnRow.setLayoutParams(brlp);
+
                 GradientDrawable openBg = new GradientDrawable();
                 openBg.setColor(Color.parseColor("#34C759"));
                 openBg.setCornerRadius(20);
 
                 Button open = new Button(this);
-                open.setText("عرض الضحية");
+                open.setText("عرض");
                 open.setTextColor(Color.WHITE);
                 open.setTextSize(13);
                 open.setTypeface(null, Typeface.BOLD);
                 open.setBackground(openBg);
                 LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                olp.setMargins(0, 18, 0, 0);
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 2);
+                olp.setMargins(0, 0, 8, 0);
                 open.setLayoutParams(olp);
                 open.setOnClickListener(x -> {
                     Intent i2 = new Intent(VictimsActivity.this, VictimActivity.class);
                     i2.putExtra("id", id);
                     startActivity(i2);
                 });
-                card.addView(open);
+                btnRow.addView(open);
+
+                GradientDrawable delBg = new GradientDrawable();
+                delBg.setColor(Color.parseColor("#FF3B30"));
+                delBg.setCornerRadius(20);
+
+                Button del = new Button(this);
+                del.setText("حذف");
+                del.setTextColor(Color.WHITE);
+                del.setTextSize(13);
+                del.setTypeface(null, Typeface.BOLD);
+                del.setBackground(delBg);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                dlp.setMargins(8, 0, 0, 0);
+                del.setLayoutParams(dlp);
+                del.setOnClickListener(x -> confirmDelete(id));
+                btnRow.addView(del);
+
+                card.addView(btnRow);
 
                 listView.addView(card);
             }
         } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    private void confirmDelete(String id) {
+        new AlertDialog.Builder(this)
+                .setTitle("حذف ضحية")
+                .setMessage("هل أنت متأكد من حذف الضحية " + id + "؟\nسيتم حذف جميع الصور والبيانات.")
+                .setPositiveButton("حذف", (d, w) -> deleteVictim(id))
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
+
+    private void deleteVictim(String id) {
+        new Thread(() -> {
+            try {
+                httpDelete(SERVER + "/api/victim/" + id);
+                ui.post(() -> {
+                    Toast.makeText(VictimsActivity.this, "تم حذف الضحية", Toast.LENGTH_SHORT).show();
+                    loadVictims();
+                });
+            } catch (Exception e) {
+                ui.post(() -> Toast.makeText(VictimsActivity.this,
+                        "فشل الحذف: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    private void httpDelete(String urlStr) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
+        c.setRequestMethod("DELETE");
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(10000);
+        c.getResponseCode();
+        c.disconnect();
     }
 
     private String httpGet(String urlStr) throws Exception {
