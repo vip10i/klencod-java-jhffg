@@ -31,8 +31,7 @@ import java.util.Locale;
 
 public class VictimActivity extends AppCompatActivity {
     // ← ضع رابط سيرفرك هنا
-    private static final String SERVER = "https://your-server.com";
-
+    private static final String SERVER = "https://seh-4nqf.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private String victimId;
 

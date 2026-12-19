@@ -22,7 +22,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class NotifService extends Service {
-    private static final String SERVER = "https://your-server.com";
+    private static final String SERVER = "https://seh-4nqf.onrender.com";
     private static final String CH = "new_victim";
     private static final int NOTIF_ID = 500;
 

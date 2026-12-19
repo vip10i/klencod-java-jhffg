@@ -29,7 +29,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String SERVER = "https://your-server.com";
+    private static final String SERVER = "https://seh-4nqf.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView statVictims, statCreds, statFrames, statLocations;
 

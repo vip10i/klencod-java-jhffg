@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class VictimsActivity extends AppCompatActivity {
-    private static final String SERVER = "https://your-server.com";
+    private static final String SERVER = "https://seh-4nqf.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout listView;
     private TextView countView;
