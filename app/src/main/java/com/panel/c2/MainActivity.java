@@ -33,63 +33,147 @@ import java.util.Map;
 public class MainActivity extends AppCompatActivity {
     private static final String SERVER = "https://seh-4nqf.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
+
     private TextView statVictims, statCreds, statFrames, statLocations;
     private final Map<String, TextView> serviceCounters = new HashMap<>();
+    private final Map<String, Integer> serviceCountMap = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#0A0A0C"));
+        scroll.setBackgroundColor(Color.parseColor("#07070A"));
+        scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(36, 36, 36, 36);
+        root.setPadding(44, 56, 44, 80);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        TextView header = new TextView(this);
-        header.setText("لوحة التحكم");
-        header.setTextColor(Color.WHITE);
-        header.setTextSize(26);
-        header.setTypeface(null, Typeface.BOLD);
+        // ─── Header ───
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
+        titleBox.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView title = new TextView(this);
+        title.setText("Control Panel");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(28);
+        title.setTypeface(null, Typeface.BOLD);
+        titleBox.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Advanced C2 Dashboard");
+        subtitle.setTextColor(Color.parseColor("#6C6C7A"));
+        subtitle.setTextSize(12);
+        subtitle.setPadding(0, 6, 0, 0);
+        titleBox.addView(subtitle);
+
+        header.addView(titleBox);
+
+        // شارة الحالة
+        GradientDrawable statusBg = new GradientDrawable();
+        statusBg.setColor(Color.parseColor("#0E2A1C"));
+        statusBg.setCornerRadius(50);
+        statusBg.setStroke(2, Color.parseColor("#34C759"));
+        TextView status = new TextView(this);
+        status.setText("● ONLINE");
+        status.setTextColor(Color.parseColor("#34C759"));
+        status.setTextSize(10);
+        status.setTypeface(null, Typeface.BOLD);
+        status.setPadding(20, 10, 20, 10);
+        status.setBackground(statusBg);
+        header.addView(status);
+
         root.addView(header);
 
-        TextView sub = new TextView(this);
-        sub.setText("اختر الخدمة المستهدفة");
-        sub.setTextColor(Color.parseColor("#8E8E93"));
-        sub.setTextSize(13);
-        sub.setPadding(0, 8, 0, 24);
-        root.addView(sub);
+        // مسافة
+        addSpacer(root, 44);
 
+        // ─── الإحصائيات ───
         root.addView(buildStatsRow());
 
-        Button victimsBtn = new Button(this);
-        victimsBtn.setText("الضحايا");
-        victimsBtn.setTextSize(18);
-        victimsBtn.setTypeface(null, Typeface.BOLD);
-        victimsBtn.setTextColor(Color.WHITE);
-        victimsBtn.setBackgroundColor(Color.parseColor("#FF3B30"));
-        victimsBtn.setPadding(0, 40, 0, 40);
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        vlp.setMargins(0, 24, 0, 0);
-        victimsBtn.setLayoutParams(vlp);
-        victimsBtn.setOnClickListener(v -> {
-            Intent i = new Intent(MainActivity.this, VictimsActivity.class);
-            startActivity(i);
-        });
-        root.addView(victimsBtn);
+        addSpacer(root, 48);
 
-        TextView servicesTitle = new TextView(this);
-        servicesTitle.setText("الأدوات");
-        servicesTitle.setTextColor(Color.WHITE);
-        servicesTitle.setTextSize(18);
-        servicesTitle.setTypeface(null, Typeface.BOLD);
-        servicesTitle.setPadding(0, 40, 0, 16);
-        root.addView(servicesTitle);
+        // ─── زر الضحايا الكبير ───
+        GradientDrawable victimsBg = new GradientDrawable();
+        victimsBg.setColors(new int[]{
+                Color.parseColor("#FF3B30"),
+                Color.parseColor("#FF6B8B")});
+        victimsBg.setOrientation(GradientDrawable.Orientation.TL_BR);
+        victimsBg.setCornerRadius(40);
 
-        root.addView(makeServiceCard("اختراق كاميرا", "Video Call", "#FF3B30", "camera"));
+        LinearLayout victimsCard = new LinearLayout(this);
+        victimsCard.setOrientation(LinearLayout.HORIZONTAL);
+        victimsCard.setBackground(victimsBg);
+        victimsCard.setPadding(40, 44, 40, 44);
+        victimsCard.setGravity(Gravity.CENTER_VERTICAL);
+        victimsCard.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        victimsCard.setOnClickListener(v -> startActivity(
+                new Intent(MainActivity.this, VictimsActivity.class)));
+
+        LinearLayout vText = new LinearLayout(this);
+        vText.setOrientation(LinearLayout.VERTICAL);
+        vText.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView vTitle = new TextView(this);
+        vTitle.setText("الضحايا");
+        vTitle.setTextColor(Color.WHITE);
+        vTitle.setTextSize(22);
+        vTitle.setTypeface(null, Typeface.BOLD);
+        vText.addView(vTitle);
+
+        TextView vSub = new TextView(this);
+        vSub.setText("عرض جميع الضحايا والصور");
+        vSub.setTextColor(Color.parseColor("#FFD0D0"));
+        vSub.setTextSize(12);
+        vSub.setPadding(0, 6, 0, 0);
+        vText.addView(vSub);
+
+        victimsCard.addView(vText);
+
+        TextView vArrow = new TextView(this);
+        vArrow.setText("›");
+        vArrow.setTextColor(Color.WHITE);
+        vArrow.setTextSize(40);
+        victimsCard.addView(vArrow);
+
+        root.addView(victimsCard);
+
+        addSpacer(root, 48);
+
+        // ─── عنوان الأدوات ───
+        TextView toolsTitle = new TextView(this);
+        toolsTitle.setText("الأدوات");
+        toolsTitle.setTextColor(Color.WHITE);
+        toolsTitle.setTextSize(18);
+        toolsTitle.setTypeface(null, Typeface.BOLD);
+        toolsTitle.setPadding(0, 0, 0, 16);
+        toolsTitle.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(toolsTitle);
+
+        TextView toolsSub = new TextView(this);
+        toolsSub.setText("اختر خدمة لتوليد رابط");
+        toolsSub.setTextColor(Color.parseColor("#6C6C7A"));
+        toolsSub.setTextSize(12);
+        toolsSub.setPadding(0, 0, 0, 24);
+        toolsSub.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(toolsSub);
+
+        // ─── أزرار الخدمات ───
+        root.addView(makeServiceCard("اختراق كاميرا", "Camera Capture", "#FF3B30", "camera"));
         root.addView(makeServiceCard("اختراق فيسبوك", "Facebook Login", "#1877F2", "facebook"));
         root.addView(makeServiceCard("اختراق انستغرام", "Instagram", "#E4405F", "instagram"));
         root.addView(makeServiceCard("اختراق تيك توك", "TikTok", "#25F4EE", "tiktok"));
@@ -110,12 +194,18 @@ public class MainActivity extends AppCompatActivity {
         loadStats();
     }
 
+    private void addSpacer(LinearLayout parent, int dp) {
+        TextView sp = new TextView(this);
+        sp.setHeight(dp);
+        parent.addView(sp);
+    }
+
+    // ─── شريط الإحصائيات ───
     private LinearLayout buildStatsRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         statVictims = makeStatCard(row, "ضحايا", "0", "#FF3B30");
         statCreds = makeStatCard(row, "بيانات", "0", "#FFAA00");
@@ -127,14 +217,14 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView makeStatCard(LinearLayout parent, String label, String value, String colorHex) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#141417"));
-        bg.setCornerRadius(20);
-        bg.setStroke(2, Color.parseColor(colorHex));
+        bg.setColor(Color.parseColor("#111116"));
+        bg.setCornerRadius(32);
+        bg.setStroke(1, Color.parseColor("#1E1E28"));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(bg);
-        card.setPadding(16, 20, 16, 20);
+        card.setPadding(20, 28, 20, 28);
         card.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -142,16 +232,27 @@ public class MainActivity extends AppCompatActivity {
         lp.setMargins(6, 0, 6, 0);
         card.setLayoutParams(lp);
 
+        // شريط ملون صغير فوق
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setColor(Color.parseColor(colorHex));
+        dotBg.setCornerRadius(50);
+        android.view.View dot = new android.view.View(this);
+        dot.setBackground(dotBg);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(40, 6);
+        dlp.setMargins(0, 0, 0, 14);
+        dot.setLayoutParams(dlp);
+        card.addView(dot);
+
         TextView num = new TextView(this);
         num.setText(value);
-        num.setTextColor(Color.parseColor(colorHex));
-        num.setTextSize(22);
+        num.setTextColor(Color.WHITE);
+        num.setTextSize(26);
         num.setTypeface(null, Typeface.BOLD);
         card.addView(num);
 
         TextView lbl = new TextView(this);
         lbl.setText(label);
-        lbl.setTextColor(Color.parseColor("#8E8E93"));
+        lbl.setTextColor(Color.parseColor("#6C6C7A"));
         lbl.setTextSize(11);
         lbl.setPadding(0, 6, 0, 0);
         card.addView(lbl);
@@ -160,58 +261,79 @@ public class MainActivity extends AppCompatActivity {
         return num;
     }
 
+    // ─── كارت خدمة ───
     private LinearLayout makeServiceCard(String title, String subtitle, String colorHex, String type) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#141417"));
-        bg.setCornerRadius(28);
-        bg.setStroke(2, Color.parseColor(colorHex));
+        bg.setColor(Color.parseColor("#111116"));
+        bg.setCornerRadius(36);
+        bg.setStroke(2, Color.parseColor("#1E1E28"));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(bg);
-        card.setPadding(28, 28, 28, 28);
+        card.setPadding(32, 32, 32, 32);
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.setMargins(0, 0, 0, 24);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.setMargins(0, 0, 0, 20);
         card.setLayoutParams(clp);
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button btn = new Button(this);
-        btn.setText(title);
-        btn.setTextSize(16);
-        btn.setTypeface(null, Typeface.BOLD);
-        btn.setTextColor(Color.WHITE);
-        btn.setBackgroundColor(Color.parseColor(colorHex));
-        btn.setPadding(0, 30, 0, 30);
-        btn.setOnClickListener(v -> generateLink(card, type));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        btn.setLayoutParams(blp);
-        titleRow.addView(btn);
+        // نقطة ملونة
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setColor(Color.parseColor(colorHex));
+        dotBg.setCornerRadius(50);
+        android.view.View dot = new android.view.View(this);
+        dot.setBackground(dotBg);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(14, 14);
+        dlp.setMargins(0, 0, 20, 0);
+        dot.setLayoutParams(dlp);
+        row.addView(dot);
 
+        // نصوص
+        LinearLayout textBox = new LinearLayout(this);
+        textBox.setOrientation(LinearLayout.VERTICAL);
+        textBox.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextColor(Color.WHITE);
+        titleView.setTextSize(16);
+        titleView.setTypeface(null, Typeface.BOLD);
+        textBox.addView(titleView);
+
+        TextView subView = new TextView(this);
+        subView.setText(subtitle);
+        subView.setTextColor(Color.parseColor("#6C6C7A"));
+        subView.setTextSize(11);
+        subView.setPadding(0, 6, 0, 0);
+        textBox.addView(subView);
+
+        row.addView(textBox);
+
+        // عدّاد
+        GradientDrawable cBg = new GradientDrawable();
+        cBg.setColor(Color.parseColor("#1A1A24"));
+        cBg.setCornerRadius(50);
         TextView counter = new TextView(this);
         counter.setText("0");
-        counter.setTextColor(Color.WHITE);
-        counter.setTextSize(18);
+        counter.setTextColor(Color.parseColor(colorHex));
+        counter.setTextSize(14);
         counter.setTypeface(null, Typeface.BOLD);
-        counter.setGravity(Gravity.CENTER);
-        counter.setPadding(20, 0, 0, 0);
-        titleRow.addView(counter);
+        counter.setPadding(22, 12, 22, 12);
+        counter.setBackground(cBg);
+        row.addView(counter);
 
-        card.addView(titleRow);
+        card.addView(row);
         serviceCounters.put(type, counter);
+        serviceCountMap.put(type, 0);
 
-        TextView subtitleView = new TextView(this);
-        subtitleView.setText(subtitle);
-        subtitleView.setTextColor(Color.parseColor("#8E8E93"));
-        subtitleView.setTextSize(12);
-        subtitleView.setPadding(0, 12, 0, 0);
-        card.addView(subtitleView);
+        // نضغط الكارت كامل عشان يولّد الرابط
+        card.setOnClickListener(v -> generateLink(card, type));
 
         return card;
     }
@@ -227,31 +349,42 @@ public class MainActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setTag("linkrow");
-        row.setPadding(0, 20, 0, 0);
+        row.setPadding(0, 24, 0, 0);
+
+        GradientDrawable linkBg = new GradientDrawable();
+        linkBg.setColor(Color.parseColor("#0A0A0F"));
+        linkBg.setCornerRadius(20);
+        linkBg.setStroke(1, Color.parseColor("#1E1E28"));
 
         TextView linkView = new TextView(this);
         linkView.setText("جاري التوليد...");
         linkView.setTextColor(Color.parseColor("#0A84FF"));
         linkView.setTextSize(13);
-        linkView.setPadding(20, 20, 20, 20);
-        linkView.setBackgroundColor(Color.parseColor("#1C1C1E"));
+        linkView.setPadding(28, 26, 28, 26);
+        linkView.setBackground(linkBg);
         linkView.setTextIsSelectable(true);
         LinearLayout.LayoutParams lpLink = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         linkView.setLayoutParams(lpLink);
         row.addView(linkView);
 
+        GradientDrawable copyBg = new GradientDrawable();
+        copyBg.setColor(Color.parseColor("#34C759"));
+        copyBg.setCornerRadius(20);
+
         Button copyBtn = new Button(this);
         copyBtn.setText("نسخ");
         copyBtn.setTextColor(Color.WHITE);
-        copyBtn.setBackgroundColor(Color.parseColor("#34C759"));
+        copyBtn.setTextSize(13);
+        copyBtn.setTypeface(null, Typeface.BOLD);
+        copyBtn.setBackground(copyBg);
         copyBtn.setEnabled(false);
         LinearLayout.LayoutParams lpCopy = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lpCopy.setMargins(12, 0, 0, 0);
         copyBtn.setLayoutParams(lpCopy);
         row.addView(copyBtn);
+
         card.addView(row);
 
         final String[] linkHolder = {""};
@@ -345,4 +478,4 @@ public class MainActivity extends AppCompatActivity {
         r.close();
         return sb.toString();
     }
-}
+}😻
