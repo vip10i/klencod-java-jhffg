@@ -8,12 +8,16 @@
         android:icon="@android:drawable/ic_menu_camera"
         android:theme="@style/Theme.AppCompat.DayNight.DarkActionBar">
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- شاشة التفعيل هي أول شاشة تفتح -->
+        <activity android:name=".ActivationActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- الشاشة الرئيسية — بدون LAUNCHER -->
+        <activity android:name=".MainActivity" android:exported="false"/>
 
         <activity android:name=".VictimsActivity" android:exported="false"/>
         <activity android:name=".VictimActivity" android:exported="false"/>
