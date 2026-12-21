@@ -117,7 +117,6 @@ public class ActivationActivity extends AppCompatActivity {
         activateBtn.setOnClickListener(v -> activate());
         root.addView(activateBtn);
 
-        // زر مراسلة المطور
         GradientDrawable contactBg = new GradientDrawable();
         contactBg.setColors(new int[]{
                 Color.parseColor("#0088cc"),
@@ -159,11 +158,9 @@ public class ActivationActivity extends AppCompatActivity {
 
     private void openTelegram() {
         try {
-            // جرّب تطبيق Telegram أولاً
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(DEV_TELEGRAM));
             startActivity(intent);
         } catch (Exception e) {
-            // إذا ما فيه تطبيق — افتح في المتصفح
             try {
                 Intent web = new Intent(Intent.ACTION_VIEW,
                         Uri.parse(DEV_TELEGRAM));
@@ -176,7 +173,7 @@ public class ActivationActivity extends AppCompatActivity {
         }
     }
 
-    private String getDeviceId() {
+    private String getMyDeviceId() {
         try {
             return Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
         } catch (Exception e) {
@@ -196,7 +193,7 @@ public class ActivationActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                String deviceId = getDeviceId();
+                String deviceId = getMyDeviceId();
                 JSONObject body = new JSONObject();
                 body.put("deviceId", deviceId);
                 body.put("licenseKey", key);
@@ -237,7 +234,7 @@ public class ActivationActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 JSONObject body = new JSONObject();
-                body.put("deviceId", deviceId.isEmpty() ? getDeviceId() : deviceId);
+                body.put("deviceId", deviceId.isEmpty() ? getMyDeviceId() : deviceId);
                 body.put("licenseKey", key);
 
                 String resp = httpPost(SERVER + "/api/license/check", body.toString());
