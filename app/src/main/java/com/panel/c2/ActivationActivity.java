@@ -30,7 +30,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class ActivationActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-1.onrender.com";
+    private static final String SERVER = "https://seh-2.onrender.com";
     private static final String DEV_TELEGRAM = "https://t.me/SSY8P";
     private final Handler ui = new Handler(Looper.getMainLooper());
 

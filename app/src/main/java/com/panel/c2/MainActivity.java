@@ -32,7 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-1.onrender.com";
+    private static final String SERVER = "https://seh-2.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private TextView statVictims, statCreds, statFrames, statLocations;

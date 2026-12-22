@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class VictimsActivity extends AppCompatActivity {
-    private static final String SERVER = "https://seh-1.onrender.com";
+    private static final String SERVER = "https://seh-2.onrender.com";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout listView;
     private TextView countView;
