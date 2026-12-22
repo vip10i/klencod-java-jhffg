@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -37,6 +38,14 @@ public class VictimsActivity extends AppCompatActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout listView;
     private TextView countView;
+
+    private String getLicenseKey() {
+        String enc = getSharedPreferences("panel", MODE_PRIVATE).getString("license_key", "");
+        if (enc.isEmpty()) return "";
+        try {
+            return new String(Base64.decode(enc, Base64.DEFAULT), StandardCharsets.UTF_8);
+        } catch (Exception e) { return ""; }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -118,8 +127,22 @@ public class VictimsActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                String resp = httpGet(SERVER + "/api/victims");
-                JSONArray arr = new JSONArray(resp);
+                String licenseKey = getLicenseKey();
+
+                HttpURLConnection c = (HttpURLConnection) new URL(SERVER + "/api/victims").openConnection();
+                c.setRequestMethod("GET");
+                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+
+                BufferedReader r = new BufferedReader(
+                        new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line);
+                r.close();
+
+                JSONArray arr = new JSONArray(sb.toString());
                 ui.post(() -> renderVictims(arr));
             } catch (Exception e) {
                 ui.post(() -> {
@@ -178,7 +201,6 @@ public class VictimsActivity extends AppCompatActivity {
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setBackground(bg);
                 card.setPadding(32, 32, 32, 32);
-
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.setMargins(0, 0, 0, 20);
@@ -319,7 +341,7 @@ public class VictimsActivity extends AppCompatActivity {
     private void confirmDelete(String id) {
         new AlertDialog.Builder(this)
                 .setTitle("حذف ضحية")
-                .setMessage("هل أنت متأكد من حذف الضحية " + id + "؟\nسيتم حذف جميع الصور والبيانات.")
+                .setMessage("هل أنت متأكد من حذف الضحية " + id + "؟")
                 .setPositiveButton("حذف", (d, w) -> deleteVictim(id))
                 .setNegativeButton("إلغاء", null)
                 .show();
@@ -328,38 +350,23 @@ public class VictimsActivity extends AppCompatActivity {
     private void deleteVictim(String id) {
         new Thread(() -> {
             try {
-                httpDelete(SERVER + "/api/victim/" + id);
+                String licenseKey = getLicenseKey();
+                HttpURLConnection c = (HttpURLConnection)
+                        new URL(SERVER + "/api/victim/" + id).openConnection();
+                c.setRequestMethod("DELETE");
+                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                c.getResponseCode();
+
                 ui.post(() -> {
                     Toast.makeText(VictimsActivity.this, "تم حذف الضحية", Toast.LENGTH_SHORT).show();
                     loadVictims();
                 });
             } catch (Exception e) {
                 ui.post(() -> Toast.makeText(VictimsActivity.this,
-                        "فشل الحذف: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        "فشل الحذف", Toast.LENGTH_SHORT).show());
             }
         }).start();
-    }
-
-    private void httpDelete(String urlStr) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-        c.setRequestMethod("DELETE");
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
-        c.getResponseCode();
-        c.disconnect();
-    }
-
-    private String httpGet(String urlStr) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-        c.setRequestMethod("GET");
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
-        BufferedReader r = new BufferedReader(
-                new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = r.readLine()) != null) sb.append(line);
-        r.close();
-        return sb.toString();
     }
 }
