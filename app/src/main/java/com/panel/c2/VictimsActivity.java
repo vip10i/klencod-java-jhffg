@@ -128,12 +128,35 @@ public class VictimsActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
+                if (licenseKey.isEmpty()) {
+                    ui.post(() -> {
+                        countView.setText("غير مفعل");
+                        Toast.makeText(this, "المفتاح غير موجود", Toast.LENGTH_SHORT).show();
+                    });
+                    return;
+                }
 
                 HttpURLConnection c = (HttpURLConnection) new URL(SERVER + "/api/victims").openConnection();
                 c.setRequestMethod("GET");
-                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(10000);
+                c.setRequestProperty("x-license-key", licenseKey);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(15000);
+
+                int code = c.getResponseCode();
+                if (code != 200) {
+                    ui.post(() -> {
+                        countView.setText("خطأ في الاتصال (" + code + ")");
+                        listView.removeAllViews();
+                        TextView t = new TextView(this);
+                        t.setText("فشل الاتصال. كود: " + code);
+                        t.setTextColor(Color.parseColor("#FF4444"));
+                        t.setTextSize(14);
+                        t.setGravity(Gravity.CENTER);
+                        t.setPadding(0, 40, 0, 0);
+                        listView.addView(t);
+                    });
+                    return;
+                }
 
                 BufferedReader r = new BufferedReader(
                         new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
@@ -149,7 +172,7 @@ public class VictimsActivity extends AppCompatActivity {
                     countView.setText("تعذر الاتصال");
                     listView.removeAllViews();
                     TextView t = new TextView(this);
-                    t.setText("تعذر الاتصال بالسيرفر");
+                    t.setText("تعذر الاتصال بالسيرفر\nالسبب: " + e.getMessage());
                     t.setTextColor(Color.parseColor("#FF4444"));
                     t.setTextSize(14);
                     t.setGravity(Gravity.CENTER);
