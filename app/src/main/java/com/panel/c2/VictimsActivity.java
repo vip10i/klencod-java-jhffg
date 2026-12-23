@@ -8,7 +8,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -25,6 +24,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -40,11 +40,8 @@ public class VictimsActivity extends AppCompatActivity {
     private TextView countView;
 
     private String getLicenseKey() {
-        String enc = getSharedPreferences("panel", MODE_PRIVATE).getString("license_key", "");
-        if (enc.isEmpty()) return "";
-        try {
-            return new String(Base64.decode(enc, Base64.DEFAULT), StandardCharsets.UTF_8);
-        } catch (Exception e) { return ""; }
+        return getSharedPreferences("panel", MODE_PRIVATE)
+                .getString("license_key", "").trim().replaceAll("[^A-Za-z0-9-]", "");
     }
 
     @Override
@@ -125,20 +122,24 @@ public class VictimsActivity extends AppCompatActivity {
         listView.removeAllViews();
         countView.setText("جاري التحميل...");
 
+        final String licenseKey = getLicenseKey();
+        if (licenseKey.isEmpty()) {
+            countView.setText("غير مفعل");
+            TextView t = new TextView(this);
+            t.setText("المفتاح غير صالح\nيرجى إعادة التفعيل");
+            t.setTextColor(Color.parseColor("#FF4444"));
+            t.setTextSize(14);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, 40, 0, 0);
+            listView.addView(t);
+            return;
+        }
+
         new Thread(() -> {
             try {
-                String licenseKey = getLicenseKey();
-                if (licenseKey.isEmpty()) {
-                    ui.post(() -> {
-                        countView.setText("غير مفعل");
-                        Toast.makeText(this, "المفتاح غير موجود", Toast.LENGTH_SHORT).show();
-                    });
-                    return;
-                }
-
-                HttpURLConnection c = (HttpURLConnection) new URL(SERVER + "/api/victims").openConnection();
+                String urlStr = SERVER + "/api/victims?key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setRequestMethod("GET");
-                c.setRequestProperty("x-license-key", licenseKey);
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(15000);
 
@@ -374,10 +375,9 @@ public class VictimsActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
-                HttpURLConnection c = (HttpURLConnection)
-                        new URL(SERVER + "/api/victim/" + id).openConnection();
+                String urlStr = SERVER + "/api/victim/" + id + "?key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setRequestMethod("DELETE");
-                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
                 c.getResponseCode();
