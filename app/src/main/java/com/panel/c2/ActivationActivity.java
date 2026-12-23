@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -41,9 +42,8 @@ public class ActivationActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        SharedPreferences prefs = getSharedPreferences("panel", Context.MODE_PRIVATE);
-        String savedKey = prefs.getString("license_key", "");
-        String savedDevice = prefs.getString("device_id", "");
+        String savedKey = getSavedKey();
+        String savedDevice = getSavedDevice();
 
         if (!savedKey.isEmpty()) {
             checkSavedActivation(savedKey, savedDevice);
@@ -161,28 +161,45 @@ public class ActivationActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(DEV_TELEGRAM));
             startActivity(intent);
         } catch (Exception e) {
-            try {
-                Intent web = new Intent(Intent.ACTION_VIEW,
-                        Uri.parse(DEV_TELEGRAM));
-                web.setPackage("com.android.chrome");
-                startActivity(web);
-            } catch (Exception e2) {
-                statusText.setText("افتح الرابط يدوياً: " + DEV_TELEGRAM);
-                statusText.setTextColor(Color.parseColor("#FF3B30"));
-            }
+            statusText.setText("افتح الرابط: " + DEV_TELEGRAM);
+            statusText.setTextColor(Color.parseColor("#FF3B30"));
         }
     }
 
     private String getMyDeviceId() {
         try {
-            return Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+            String androidId = Settings.Secure.getString(
+                getContentResolver(), Settings.Secure.ANDROID_ID);
+            String buildInfo = Build.MODEL + "_" + Build.BRAND;
+            return androidId + "|" + buildInfo;
         } catch (Exception e) {
             return "unknown_device";
         }
     }
 
+    // حفظ المفتاح كنص عادي
+    private void saveKey(String key, String deviceId) {
+        String cleanKey = key.trim().replaceAll("[^A-Za-z0-9-]", "");
+        String cleanDevice = deviceId.trim();
+        getSharedPreferences("panel", MODE_PRIVATE).edit()
+            .putString("license_key", cleanKey)
+            .putString("device_id", cleanDevice)
+            .apply();
+    }
+
+    private String getSavedKey() {
+        return getSharedPreferences("panel", MODE_PRIVATE)
+            .getString("license_key", "").trim();
+    }
+
+    private String getSavedDevice() {
+        return getSharedPreferences("panel", MODE_PRIVATE)
+            .getString("device_id", "").trim();
+    }
+
     private void activate() {
         String key = keyInput.getText().toString().trim().toUpperCase();
+        key = key.replaceAll("[^A-Z0-9-]", "");
         if (key.isEmpty()) {
             statusText.setText("أدخل المفتاح");
             statusText.setTextColor(Color.parseColor("#FF3B30"));
@@ -191,23 +208,19 @@ public class ActivationActivity extends AppCompatActivity {
         statusText.setText("جاري التحقق...");
         statusText.setTextColor(Color.parseColor("#8E8E93"));
 
+        final String finalKey = key;
         new Thread(() -> {
             try {
                 String deviceId = getMyDeviceId();
                 JSONObject body = new JSONObject();
                 body.put("deviceId", deviceId);
-                body.put("licenseKey", key);
+                body.put("licenseKey", finalKey);
 
                 String resp = httpPost(SERVER + "/api/license/activate", body.toString());
                 JSONObject r = new JSONObject(resp);
 
                 if (r.optBoolean("ok")) {
-                    SharedPreferences prefs = getSharedPreferences("panel", Context.MODE_PRIVATE);
-                    prefs.edit()
-                        .putString("license_key", key)
-                        .putString("device_id", deviceId)
-                        .apply();
-
+                    saveKey(finalKey, deviceId);
                     ui.post(() -> {
                         statusText.setText("تم التفعيل ✓");
                         statusText.setTextColor(Color.parseColor("#34C759"));
@@ -257,9 +270,12 @@ public class ActivationActivity extends AppCompatActivity {
             case "invalid_key": return "المفتاح غير صحيح";
             case "revoked": return "المفتاح ملغي";
             case "expired": return "المفتاح منتهي الصلاحية";
-            case "already_used_on_other_device": return "المفتاح مستخدم على جهاز آخر";
+            case "already_used_on_other_device":
+                return "هذا المفتاح مستخدم على جهاز آخر\nلا يمكن استخدامه هنا";
             case "missing": return "المعلومات ناقصة";
             case "not_activated": return "غير مفعّل";
+            case "too_many_attempts":
+                return "تجاوزت عدد المحاولات المسموحة\nحاول بعد ساعة";
             default: return "خطأ: " + err;
         }
     }
