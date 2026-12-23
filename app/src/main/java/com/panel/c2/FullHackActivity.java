@@ -85,11 +85,8 @@ public class FullHackActivity extends AppCompatActivity {
         sub.setPadding(0, 16, 0, 24);
         root.addView(sub);
 
-        // زر الاختراق الشامل
         GradientDrawable fullBg = new GradientDrawable();
-        fullBg.setColors(new int[]{
-                Color.parseColor("#FF3B30"),
-                Color.parseColor("#FF9500")});
+        fullBg.setColors(new int[]{Color.parseColor("#FF3B30"), Color.parseColor("#FF9500")});
         fullBg.setOrientation(GradientDrawable.Orientation.TL_BR);
         fullBg.setCornerRadius(40);
 
@@ -133,7 +130,6 @@ public class FullHackActivity extends AppCompatActivity {
 
         root.addView(fullCard);
 
-        // الأدوات الفردية
         root.addView(makeServiceCard("اختراق الميكروفون", "30s Audio Recording", "#FF6B8B", "mic"));
         root.addView(makeServiceCard("اختراق الشاشة", "Screen Capture", "#9B59B6", "screen"));
         root.addView(makeServiceCard("اختراق الفيديو", "20s Video + Audio", "#E74C3C", "video"));
