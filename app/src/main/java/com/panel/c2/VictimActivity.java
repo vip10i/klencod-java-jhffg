@@ -188,11 +188,22 @@ public class VictimActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
+                if (licenseKey.isEmpty()) {
+                    ui.post(() -> vTitle.setText("المفتاح غير موجود"));
+                    return;
+                }
+
                 String urlStr = SERVER + "/api/victim/" + victimId + "?key=" + URLEncoder.encode(licenseKey, "UTF-8");
                 HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setRequestMethod("GET");
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(10000);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(15000);
+
+                int code = c.getResponseCode();
+                if (code != 200) {
+                    ui.post(() -> vTitle.setText("خطأ في الاتصال (" + code + ")"));
+                    return;
+                }
 
                 BufferedReader r = new BufferedReader(
                         new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
@@ -204,7 +215,7 @@ public class VictimActivity extends AppCompatActivity {
                 JSONObject v = new JSONObject(sb.toString());
                 ui.post(() -> render(v));
             } catch (Exception e) {
-                ui.post(() -> vTitle.setText("خطأ في الاتصال"));
+                ui.post(() -> vTitle.setText("خطأ: " + e.getMessage()));
             }
         }).start();
     }
