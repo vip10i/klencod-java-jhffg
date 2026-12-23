@@ -10,7 +10,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +27,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,11 +39,8 @@ public class MainActivity extends AppCompatActivity {
     private final Map<String, TextView> serviceCounters = new HashMap<>();
 
     private String getLicenseKey() {
-        String enc = getSharedPreferences("panel", MODE_PRIVATE).getString("license_key", "");
-        if (enc.isEmpty()) return "";
-        try {
-            return new String(Base64.decode(enc, Base64.DEFAULT), StandardCharsets.UTF_8);
-        } catch (Exception e) { return ""; }
+        return getSharedPreferences("panel", MODE_PRIVATE)
+                .getString("license_key", "").trim().toUpperCase().replaceAll("[^A-Z0-9-]", "");
     }
 
     @Override
@@ -426,6 +423,7 @@ public class MainActivity extends AppCompatActivity {
         card.addView(row);
 
         final String[] linkHolder = {""};
+        final String licenseKey = getLicenseKey();
 
         copyBtn.setOnClickListener(v -> {
             if (linkHolder[0].isEmpty()) return;
@@ -434,13 +432,12 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(MainActivity.this, "تم نسخ الرابط", Toast.LENGTH_SHORT).show();
         });
 
-        final String licenseKey = getLicenseKey();
-
         new Thread(() -> {
             try {
                 String url = SERVER + "/newlink?type=" + type;
-                if (!licenseKey.isEmpty()) url += "&key=" + licenseKey;
-
+                if (!licenseKey.isEmpty()) {
+                    url += "&key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                }
                 String resp = httpGet(url);
                 JSONObject j = new JSONObject(resp);
                 String link = j.getString("url");
@@ -463,19 +460,9 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
-                HttpURLConnection c = (HttpURLConnection) new URL(SERVER + "/api/victims").openConnection();
-                c.setRequestMethod("GET");
-                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(10000);
-                BufferedReader r = new BufferedReader(
-                        new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = r.readLine()) != null) sb.append(line);
-                r.close();
-
-                JSONArray arr = new JSONArray(sb.toString());
+                String url = SERVER + "/api/victims?key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                String resp = httpGet(url);
+                JSONArray arr = new JSONArray(resp);
                 ui.post(() -> updateStats(arr));
             } catch (Exception e) {}
         }).start();
@@ -523,8 +510,8 @@ public class MainActivity extends AppCompatActivity {
     private String httpGet(String urlStr) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
         c.setRequestMethod("GET");
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(15000);
         BufferedReader r = new BufferedReader(
                 new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
         StringBuilder sb = new StringBuilder();

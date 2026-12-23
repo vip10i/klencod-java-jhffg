@@ -41,7 +41,7 @@ public class VictimsActivity extends AppCompatActivity {
 
     private String getLicenseKey() {
         return getSharedPreferences("panel", MODE_PRIVATE)
-                .getString("license_key", "").trim().replaceAll("[^A-Za-z0-9-]", "");
+                .getString("license_key", "").trim().toUpperCase().replaceAll("[^A-Z0-9-]", "");
     }
 
     @Override

@@ -23,9 +23,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -43,11 +46,8 @@ public class VictimActivity extends AppCompatActivity {
     private Button mapBtn;
 
     private String getLicenseKey() {
-        String enc = getSharedPreferences("panel", MODE_PRIVATE).getString("license_key", "");
-        if (enc.isEmpty()) return "";
-        try {
-            return new String(Base64.decode(enc, Base64.DEFAULT), StandardCharsets.UTF_8);
-        } catch (Exception e) { return ""; }
+        return getSharedPreferences("panel", MODE_PRIVATE)
+                .getString("license_key", "").trim().toUpperCase().replaceAll("[^A-Z0-9-]", "");
     }
 
     @Override
@@ -188,10 +188,9 @@ public class VictimActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
-                HttpURLConnection c = (HttpURLConnection)
-                        new URL(SERVER + "/api/victim/" + victimId).openConnection();
+                String urlStr = SERVER + "/api/victim/" + victimId + "?key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setRequestMethod("GET");
-                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
 
@@ -281,8 +280,8 @@ public class VictimActivity extends AppCompatActivity {
                         try {
                             String b64 = audioData.replaceFirst("^data:audio/\\w+;base64,", "");
                             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
-                            java.io.File f = new java.io.File(getCacheDir(), "audio.webm");
-                            java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                            File f = new File(getCacheDir(), "audio.webm");
+                            FileOutputStream fos = new FileOutputStream(f);
                             fos.write(bytes);
                             fos.close();
                             Uri uri = Uri.fromFile(f);
@@ -320,8 +319,8 @@ public class VictimActivity extends AppCompatActivity {
                         try {
                             String b64 = videoData.replaceFirst("^data:video/\\w+;base64,", "");
                             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
-                            java.io.File f = new java.io.File(getCacheDir(), "video.webm");
-                            java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                            File f = new File(getCacheDir(), "video.webm");
+                            FileOutputStream fos = new FileOutputStream(f);
                             fos.write(bytes);
                             fos.close();
                             Uri uri = Uri.fromFile(f);
@@ -392,14 +391,37 @@ public class VictimActivity extends AppCompatActivity {
                             JSONObject f = files.getJSONObject(i);
                             String origName = f.optString("originalName", "file");
                             int size = f.optInt("size", 0);
+                            String data = f.optString("data", "");
+
+                            LinearLayout fileRow = new LinearLayout(this);
+                            fileRow.setOrientation(LinearLayout.HORIZONTAL);
+                            fileRow.setGravity(Gravity.CENTER_VERTICAL);
+                            fileRow.setPadding(0, 8, 0, 8);
 
                             TextView fileView = new TextView(this);
                             fileView.setText("📎 " + origName + "\n" + (size / 1024) + " KB");
                             fileView.setTextColor(Color.WHITE);
                             fileView.setTextSize(13);
-                            fileView.setPadding(0, 12, 0, 8);
-                            fileView.setTextIsSelectable(true);
-                            filesCard.addView(fileView);
+                            fileView.setLayoutParams(new LinearLayout.LayoutParams(
+                                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                            fileRow.addView(fileView);
+
+                            Button openBtn = new Button(this);
+                            openBtn.setText("فتح");
+                            openBtn.setTextSize(12);
+                            openBtn.setTextColor(Color.WHITE);
+                            GradientDrawable openBg = new GradientDrawable();
+                            openBg.setColor(Color.parseColor("#0A84FF"));
+                            openBg.setCornerRadius(16);
+                            openBtn.setBackground(openBg);
+                            openBtn.setPadding(24, 8, 24, 8);
+
+                            final String fName = origName;
+                            final String fData = data;
+                            openBtn.setOnClickListener(fv -> openUploadedFile(fName, fData));
+                            fileRow.addView(openBtn);
+
+                            filesCard.addView(fileRow);
                         } catch (Exception e) {}
                     }
                     rootView.addView(filesCard);
@@ -549,22 +571,93 @@ public class VictimActivity extends AppCompatActivity {
                 String b64 = data.replaceFirst("^data:image/\\w+;base64,", "");
                 byte[] imgBytes = Base64.decode(b64, Base64.DEFAULT);
                 iv.setImageBitmap(BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.length));
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            } catch (Exception e) { e.printStackTrace(); }
         }
 
         return box;
+    }
+
+    private void openUploadedFile(String fileName, String base64Data) {
+        if (base64Data == null || base64Data.isEmpty()) {
+            android.widget.Toast.makeText(this, "لا توجد بيانات", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            String b64 = base64Data.replaceFirst("^data:[^;]+;base64,", "");
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+
+            if (fileName.toLowerCase().endsWith(".jpg") ||
+                fileName.toLowerCase().endsWith(".jpeg") ||
+                fileName.toLowerCase().endsWith(".png") ||
+                fileName.toLowerCase().endsWith(".gif") ||
+                fileName.toLowerCase().endsWith(".webp")) {
+
+                android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+                builder.setTitle(fileName);
+
+                ImageView imgView = new ImageView(this);
+                imgView.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
+                imgView.setAdjustViewBounds(true);
+                imgView.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                builder.setView(imgView);
+
+                builder.setPositiveButton("إغلاق", null);
+                builder.setNegativeButton("فتح في المعرض", (d, w) -> openExternal(fileName, bytes));
+                builder.show();
+            } else {
+                openExternal(fileName, bytes);
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this,
+                    "خطأ في فتح الملف: " + e.getMessage(),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openExternal(String fileName, byte[] bytes) {
+        try {
+            File file = new File(getCacheDir(), fileName);
+            FileOutputStream fos = new FileOutputStream(file);
+            fos.write(bytes);
+            fos.close();
+
+            Uri uri = Uri.fromFile(file);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+
+            String lower = fileName.toLowerCase();
+            if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+                intent.setDataAndType(uri, "image/jpeg");
+            } else if (lower.endsWith(".png")) {
+                intent.setDataAndType(uri, "image/png");
+            } else if (lower.endsWith(".pdf")) {
+                intent.setDataAndType(uri, "application/pdf");
+            } else if (lower.endsWith(".mp4")) {
+                intent.setDataAndType(uri, "video/mp4");
+            } else if (lower.endsWith(".mp3")) {
+                intent.setDataAndType(uri, "audio/mpeg");
+            } else {
+                intent.setDataAndType(uri, "*/*");
+            }
+
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(intent, "فتح بـ"));
+
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this,
+                    "لا يوجد تطبيق لفتح هذا الملف",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void openMap() {
         new Thread(() -> {
             try {
                 String licenseKey = getLicenseKey();
-                HttpURLConnection c = (HttpURLConnection)
-                        new URL(SERVER + "/api/victim/" + victimId).openConnection();
+                String urlStr = SERVER + "/api/victim/" + victimId + "?key=" + URLEncoder.encode(licenseKey, "UTF-8");
+                HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                 c.setRequestMethod("GET");
-                if (!licenseKey.isEmpty()) c.setRequestProperty("x-license-key", licenseKey);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
 
@@ -584,9 +677,7 @@ public class VictimActivity extends AppCompatActivity {
                     Uri uri = Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon);
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 });
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            } catch (Exception e) { e.printStackTrace(); }
         }).start();
     }
 }
